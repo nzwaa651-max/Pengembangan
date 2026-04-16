@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Modul Kesetimbangan Kimia Kelas XI</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS (CDN for UI Layout) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0ea5e9', // Biru
+                        secondary: '#fbbf24', // Kuning
+                        dark: '#0f172a',
+                        light: '#f8fafc' // Putih
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom CSS */
+        body {
+            overflow: hidden; /* Prevent scrolling, keep app-like feel */
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef3c7 100%);
+        }
+
+        /* Floating Particles / Chemistry Visuals */
+        .particles {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0; pointer-events: none; overflow: hidden;
+        }
+        .particle {
+            position: absolute;
+            background: rgba(14, 165, 233, 0.2);
+            border-radius: 50%;
+            animation: float 10s infinite linear;
+        }
+        .particle::before {
+            content: '⌬';
+            color: rgba(251, 191, 36, 0.4);
+            font-size: 20px;
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        }
+        @keyframes float {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
+        }
+
+        /* Flipbook Container */
+        #book-container {
+            perspective: 2000px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .book-page {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            transform-origin: left center;
+            transition: transform 0.8s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.5s ease;
+            overflow-y: auto;
+            border-left: 5px solid #0ea5e9;
+        }
+        
+        .book-page::-webkit-scrollbar { width: 6px; }
+        .book-page::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 10px; }
+
+        /* Page Turn Animation */
+        .book-page.flipped {
+            transform: rotateY(-90deg) scale(0.95);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Modals for Simulation & Quiz */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.9);
+            z-index: 50;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            overflow-y: auto;
+        }
+        .modal.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        /* Visual Beakers for Simulation */
+        .beaker {
+            width: 80px;
+            height: 120px;
+            border: 3px solid #cbd5e1;
+            border-top: none;
+            border-radius: 0 0 10px 10px;
+            position: relative;
+            overflow: hidden;
+            background: rgba(255,255,255,0.5);
+        }
+        .liquid {
+            position: absolute;
+            bottom: 0; left: 0; width: 100%;
+            transition: height 0.5s ease-in-out, background 0.5s ease;
+        }
+        .liquid-reactant { background: #0ea5e9; height: 50%; } /* Blue */
+        .liquid-product { background: #fbbf24; height: 50%; } /* Yellow */
+
+        /* Animations */
+        .hover-lift:hover { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(0,0,0,0.1); }
+        .pulse-arrow { animation: pulseArrow 1.5s infinite; }
+        @keyframes pulseArrow {
+            0% { transform: scale(1); opacity: 0.7; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.7; }
+        }
+    </style>
+</head>
+<body class="text-slate-700 antialiased h-screen flex flex-col">
+
+    <!-- Background Music Element -->
+    <audio id="bg-music" loop>
+        <source src="https://www.bensound.com/bensound-music/bensound-dreams.mp3" type="audio/mpeg">
+        Your browser does not support the audio element.
+    </audio>
+
+    <!-- Floating Audio Control -->
+    <button id="music-toggle" onclick="toggleMusic()" class="fixed top-4 right-4 z-40 bg-white/80 p-3 rounded-full shadow-lg text-primary hover:text-secondary transition backdrop-blur">
+        <i class="fas fa-volume-mute text-xl" id="music-icon"></i>
+    </button>
+
+    <!-- Animated Particles Background -->
+    <div class="particles" id="particles"></div>
+
+    <!-- Main Content wrapper -->
+    <div class="flex-grow flex items-center justify-center p-4 sm:p-8">
+        
+        <!-- Flipbook Container -->
+        <div id="book-container" class="w-full max-w-4xl h-[85vh] sm:h-[80vh] bg-transparent relative">
+
+            <!-- SLIDE 8: GLOSARIUM -->
+             <div class="book-page flex flex-col p-8 bg-white" id="page4" style="z-index: 5;">
+                <h2 class="text-3xl font-bold text-primary mb-6 border-b-2 border-secondary pb-2"><i class="fas fa-spell-check mr-2"></i>Glosarium</h2>
+                <div class="space-y-4 text-slate-600 flex-grow overflow-y-auto">
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Hukum Kesetimbangan</h4>
+                        <p class="text-sm mt-1">Hukum aksi massa yang menyatakan bahwa nisbah hasil kali konsentrasi produk terhadap hasil kali konsentrasi pereaksi, dipangkatkan dengan koefisien reaksinya, mempunyai nilai tertentu pada suhu tertentu.</p>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Keadaan Setimbang</h4>
+                        <p class="text-sm mt-1">Keadaan dua proses yang berlawanan arah berlangsung secara bersamaan dengan kelajuan yang sama sehingga tidak menghasilkan perubahan makroskopis.</p>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Reaksi Kesetimbangan</h4>
+                        <p class="text-sm mt-1">Reaksi bolak-balik di mana laju reaksi ke kanan sama dengan laju reaksi ke kiri.</p>
+                    </div>
+                     <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Tetapan Laju Reaksi</h4>
+                        <p class="text-sm mt-1">Suatu bilangan tetap yang merupakan angka faktor perkalian terhadap konsentrasi dalam rumusan laju reaksi.</p>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Kesetimbangan Dinamis</h4>
+                        <p class="text-sm mt-1">Keadaan di mana laju reaksi ke arah produk sama dengan laju reaksi ke arah reaktan, sehingga secara makroskopis tidak ada perubahan, namun secara mikroskopis reaksi terus berlangsung.</p>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Reaksi Reversibel (⇌)</h4>
+                        <p class="text-sm mt-1">Reaksi kimia yang dapat berlangsung dua arah (bolak-balik).</p>
+                    </div>
+                     <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Reaksi Ireversibel</h4>
+                        <p class="text-sm mt-1">Reaksi kimia yang dapat berlangsung satu arah hingga reaktan habis.</p>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Tetapan Kesetimbangan (K)</h4>
+                        <p class="text-sm mt-1">Perbandingan konsentrasi produk terhadap reaktan pada keadaan setimbang, dengan masing-masing dipangkatkan koefisiennya.</p>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Asas Le Chatelier</h4>
+                        <p class="text-sm mt-1">Prinsip yang menyatakan bahwa jika suatu sistem kesetimbangan diberikan aksi (gangguan), sistem akan mengadakan reaksi untuk meminimalisir pengaruh aksi tersebut.</p>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Kc</h4>
+                        <p class="text-sm mt-1">Tetapan kesetimbangan berdasarkan konsentrasi (Kc).</p>
+                    </div>
+                     <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Kp</h4>
+                        <p class="text-sm mt-1">Tekanan parsial gas (Kp).</p>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Pergeseran Kesetimbangan</h4>
+                        <p class="text-sm mt-1">Perubahan posisi kesetimbangan akibat perubahan kondisi (konsentrasi, suhu, tekanan, atau volume).</p>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Konsentrasi</h4>
+                        <p class="text-sm mt-1">Jumlah zat terlarut dalam suatu volume larutan tertentu.</p>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Tekanan Parsial</h4>
+                        <p class="text-sm mt-1">Tekanan yang diberikan oleh masing-masing gas dalam campuran gas.</p>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Volume</h4>
+                        <p class="text-sm mt-1">Ruang yang ditempati oleh suatu zat, berpengaruh pada tekanan dalam sistem gas.</p>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Suhu</h4>
+                        <p class="text-sm mt-1">Ukuran energi kinetik partikel yang memengaruhi arah pergeseran kesetimbangan.</p>
+                    </div>
+                     <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Reaksi Endoterm</h4>
+                        <p class="text-sm mt-1">Reaksi yang menyerap kalor dari lingkungan.</p>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Reaksi Eksoterm</h4>
+                        <p class="text-sm mt-1">Reaksi yang melepaskan kalor dari sistem ke lingkungan</p>
+                    </div>
+                     <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Homogen</h4>
+                        <p class="text-sm mt-1">Sistem kesetimbangan dengan fase yang sama (misalnya semua gas atau larutan).</p>
+                    </div>
+                     <div class="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <h4 class="font-bold text-primary">Heterogen</h4>
+                        <p class="text-sm mt-1">Sistem kesetimbangan dengan lebih dari satu fase (misalnya padat dan gas).</p>
+                    </div>
+                </div>
+            </div>
+
+            
+            <!-- SLIDE 7: MENU UTAMA -->
+            <div class="book-page flex flex-col p-8 bg-white" id="page8" style="z-index: 1;">
+                <div class="text-center mb-8 mt-4">
+                    <h2 class="text-3xl font-bold text-primary mb-2"><i class="fas fa-compass mr-2"></i>Menu Utama</h2>
+                    <p class="text-slate-500">Pilih menu interaktif di bawah ini untuk memulai eksplorasi.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 flex-grow items-center max-w-3xl mx-auto w-full">
+                    <!-- Card Materi -->
+                    <button onclick="openMateri()" class="hover-lift flex items-center p-6 bg-blue-50 border border-blue-200 rounded-2xl transition duration-300 group text-left">
+                        <div class="bg-primary text-white p-4 rounded-xl text-3xl mr-5 group-hover:scale-110 transition">
+                            <i class="fas fa-book-open"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-primary mb-1">Materi</h3>
+                            <p class="text-sm text-slate-500">Buka e-book materi Kesetimbangan Kimia.</p>
+                        </div>
+                    </button>
+                    <!-- Card Simulasi -->
+                    <button onclick="openModal('simulasiModal')" class="hover-lift flex items-center p-6 bg-yellow-50 border border-yellow-200 rounded-2xl transition duration-300 group text-left">
+                        <div class="bg-secondary text-white p-4 rounded-xl text-3xl mr-5 group-hover:scale-110 transition">
+                            <i class="fas fa-flask"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-secondary mb-1">Simulasi</h3>
+                            <p class="text-sm text-slate-500">Eksperimen virtual Asas Le Chatelier.</p>
+                        </div>
+                    </button>
+                    <!-- Card Latihan -->
+                    <button onclick="openLatihan()" class="hover-lift flex items-center p-6 bg-emerald-50 border border-emerald-200 rounded-2xl transition duration-300 group text-left">
+                        <div class="bg-emerald-500 text-white p-4 rounded-xl text-3xl mr-5 group-hover:scale-110 transition">
+                            <i class="fas fa-pencil-alt"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-emerald-600 mb-1">Latihan Soal</h3>
+                            <p class="text-sm text-slate-500">Asah pemahamanmu dengan soal latihan.</p>
+                        </div>
+                    </button>
+                    <!-- Card Quiz -->
+                    <button onclick="openModal('quizModal')" class="hover-lift flex items-center p-6 bg-purple-50 border border-purple-200 rounded-2xl transition duration-300 group text-left">
+                        <div class="bg-purple-500 text-white p-4 rounded-xl text-3xl mr-5 group-hover:scale-110 transition">
+                            <i class="fas fa-gamepad"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-purple-600 mb-1">Quiz</h3>
+                            <p class="text-sm text-slate-500">Uji kemampuan dengan kuis interaktif.</p>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+
+            <!-- SLIDE 6: CAPAIAN PEMBELAJARAN-->
+            <div class="book-page flex flex-col p-8 bg-white" id="page7" style="z-index: 2;">
+                <h2 class="text-3xl font-bold text-primary mb-6 border-b-2 border-secondary pb-2"><i class="fas fa-bullseye mr-2"></i>Capaian Pembelajaran</h2>
+                <div class="flex-grow flex items-center">
+                    <ul class="space-y-4 text-lg text-slate-600">
+                        <li class="flex items-start"><i class="fas fa-check-circle text-secondary mt-1 mr-3"></i> Menjelaskan konsep kesetimbangan dinamis dan ciri-cirinya.</li>
+                        <li class="flex items-start"><i class="fas fa-check-circle text-secondary mt-1 mr-3"></i> Menentukan persamaan tetapan kesetimbangan (Kc dan Kp).</li>
+                        <li class="flex items-start"><i class="fas fa-check-circle text-secondary mt-1 mr-3"></i> Menghitung nilai tetapan kesetimbangan berdasarkan data konsentrasi/tekanan.</li>
+                        <li class="flex items-start"><i class="fas fa-check-circle text-secondary mt-1 mr-3"></i> Menganalisis faktor-faktor yang mempengaruhi pergeseran arah kesetimbangan (Asas Le Chatelier).</li>
+                        <li class="flex items-start"><i class="fas fa-check-circle text-secondary mt-1 mr-3"></i> Menerapkan konsep kesetimbangan kimia dalam proses industri.</li>
+                    </ul>
+                </div>
+            </div>
+            <!-- SLIDE 5: PETA KONSEP -->
+            <div class="book-page flex flex-col p-8 bg-white" id="page6" style="z-index: 3;">
+                <h2 class="text-3xl font-bold text-primary mb-6 border-b-2 border-secondary pb-2"><i class="fas fa-sitemap mr-2"></i>Peta Konsep</h2>
+                <div class="flex-grow flex flex-col items-center justify-center">
+                    <div class="bg-primary text-white py-3 px-6 rounded-lg font-bold shadow-md mb-4 relative z-10">Kesetimbangan Kimia</div>
+                    <div class="w-1 bg-slate-300 h-8"></div>
+                    <div class="w-3/4 border-t-4 border-slate-300 flex justify-between pt-4 relative">
+                        <div class="absolute -top-1 left-0 w-1 h-4 bg-slate-300"></div>
+                        <div class="absolute -top-1 right-0 w-1 h-4 bg-slate-300"></div>
+                        <div class="absolute -top-1 left-1/2 w-1 h-4 bg-slate-300 transform -translate-x-1/2"></div>
+                        
+                        <div class="w-1/3 text-center px-2">
+                            <div class="bg-blue-100 text-primary py-2 px-4 rounded-lg font-semibold text-sm shadow-sm mb-2">Konsep Dasar</div>
+                            <p class="text-xs text-slate-500">Reaksi Reversibel & Dinamis</p>
+                        </div>
+                        <div class="w-1/3 text-center px-2">
+                            <div class="bg-yellow-100 text-secondary py-2 px-4 rounded-lg font-semibold text-sm shadow-sm mb-2">Tetapan (K)</div>
+                            <p class="text-xs text-slate-500">Kc dan Kp</p>
+                        </div>
+                        <div class="w-1/3 text-center px-2">
+                            <div class="bg-emerald-100 text-emerald-600 py-2 px-4 rounded-lg font-semibold text-sm shadow-sm mb-2">Pergeseran</div>
+                            <p class="text-xs text-slate-500">Asas Le Chatelier (Suhu, Vol, dll)</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- SLIDE 4: PETUNJUK PENGGUNAAN -->
+            <div class="book-page flex flex-col p-8 bg-white" id="page5" style="z-index: 4;">
+                <h2 class="text-3xl font-bold text-primary mb-6 border-b-2 border-secondary pb-2"><i class="fas fa-info-circle mr-2"></i>Petunjuk Penggunaan</h2>
+                <div class="space-y-6 text-slate-600 flex-grow overflow-y-auto">
+                    <div class="flex items-start">
+                        <div class="bg-primary text-white w-8 h-8 rounded-full flex items-center justify-center font-bold mr-4 flex-shrink-0">1</div>
+                        <p>Pastikan Anda terhubung dengan internet yang stabil untuk mengakses file materi dan kuis interaktif eksternal (Blooket).</p>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="bg-primary text-white w-8 h-8 rounded-full flex items-center justify-center font-bold mr-4 flex-shrink-0">2</div>
+                        <p>Gunakan tombol navigasi <strong>"Sebelumnya"</strong> dan <strong>"Selanjutnya"</strong> di bagian bawah untuk membalik halaman modul.</p>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="bg-primary text-white w-8 h-8 rounded-full flex items-center justify-center font-bold mr-4 flex-shrink-0">3</div>
+                        <p>Pada <strong>Slide 8 (Menu Utama)</strong>, klik menu yang ingin dipelajari (Materi, Simulasi, Latihan, atau Quiz).</p>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="bg-primary text-white w-8 h-8 rounded-full flex items-center justify-center font-bold mr-4 flex-shrink-0">4</div>
+                        <p>Cobalah fitur <strong>Simulasi</strong> secara perlahan untuk memahami bagaimana perubahan konsentrasi, suhu, volume, dan tekanan mempengaruhi arah reaksi.</p>
+                    </div>
+                </div>
+            </div>
+            <!-- SLIDE 3: DAFTAR ISI -->
+            <div class="book-page flex flex-col p-8 bg-white" id="page3" style="z-index: 6;">
+                <h2 class="text-3xl font-bold text-primary mb-6 border-b-2 border-secondary pb-2"><i class="fas fa-list-ul mr-2"></i>Daftar Isi</h2>
+                <div class="flex-grow flex flex-col justify-center space-y-4 text-lg text-slate-700 font-semibold px-4">
+                    <div class="flex justify-between border-b border-slate-200 border-dashed pb-2"><span>Sampul</span> <span class="text-primary">1</span></div>
+                    <div class="flex justify-between border-b border-slate-200 border-dashed pb-2"><span>Kata Pengantar</span> <span class="text-primary">2</span></div>
+                    <div class="flex justify-between border-b border-slate-200 border-dashed pb-2"><span>Daftar Isi</span> <span class="text-primary">3</span></div>
+                    <div class="flex justify-between border-b border-slate-200 border-dashed pb-2"><span>Petunjuk Penggunaan</span> <span class="text-primary">4</span></div>
+                    <div class="flex justify-between border-b border-slate-200 border-dashed pb-2"><span>Peta Konsep</span> <span class="text-primary">5</span></div>
+                    <div class="flex justify-between border-b border-slate-200 border-dashed pb-2"><span>Tujuan Pembelajaran</span> <span class="text-primary">6</span></div>
+                    <div class="flex justify-between border-b border-slate-200 border-dashed pb-2"><span>Menu Utama (Materi, Simulasi, Quiz)</span> <span class="text-primary">7</span></div>
+                    <div class="flex justify-between border-b border-slate-200 border-dashed pb-2"><span>Glosarium</span> <span class="text-primary">8</span></div>
+                </div>
+            </div>
+
+            <!-- SLIDE 2: KATA PENGANTAR -->
+            <div class="book-page flex flex-col p-8 bg-white" id="page2" style="z-index: 7;">
+                <h2 class="text-3xl font-bold text-primary mb-6 border-b-2 border-secondary pb-2"><i class="fas fa-quote-left mr-2 text-secondary"></i>Kata Pengantar</h2>
+                <div class="text-slate-600 space-y-4 flex-grow overflow-y-auto text-justify">
+                    <p>Puji syukur kehadirat Tuhan Yang Maha Esa atas rahmat dan karunia-Nya sehingga penyusunan E-Modul Interaktif Kimia materi Kesetimbangan Kimia untuk kelas XI ini dapat diselesaikan dengan baik.</p>
+                    <p>E-modul Interaktif materi kesetimbangan kimia ini merupakan suplemen bagi peserta didik dalam mempelajari materi kesetimbangan kimia. Melalui e-modul ini diharapkan peserta didik dapat mempelajari materi kesetimbangan kimia secara mandiri. E-modul ini dilengkapi dengan teks, gambar, video pembelajaran, LKPD, dan evaluasi yang terintegrasi secara keseluruhan dalam e-modul ini.</p>
+                    <p>Modul ini disusun dengan harapan mampu mendorong aktivitas dan kreativitas peserta didik dalam proses pembelajaran secara luring maupun daring. E-modul ini telah dilengkapi dengan petunjuk penggunaan sehingga memudahkan dalam proses penggunaannya.</p>
+                    <p>Semoga e-modul ini dapat menjadi sumber belajar yang menyenangkan, efektif, dan mampu meningkatkan hasil belajar serta literasi sains siswa.</p>
+                    <p class="text-right mt-8 font-bold italic">Penyusun</p>
+                </div>
+            </div>
+
+            <!-- SLIDE 1: SAMPUL -->
+            <div class="book-page flex flex-col items-center justify-center p-8 bg-white text-center" id="page1" style="z-index: 8;">
+                <div class="absolute top-0 right-0 p-4 opacity-10">
+                    <i class="fas fa-atom text-9xl"></i>
+                </div>
+                <div class="bg-blue-50 p-6 rounded-full mb-6 border-4 border-secondary">
+                    <i class="fas fa-flask text-6xl text-primary"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-slate-500 mb-2 tracking-widest uppercase">E-Modul Interaktif</h3>
+                <h1 class="text-4xl sm:text-5xl font-bold text-primary mb-4 leading-tight">KESETIMBANGAN <br><span class="text-secondary">KIMIA</span></h1>
+                <p class="text-lg text-slate-600 mb-8 border-t border-b border-slate-200 py-2 w-3/4">Untuk SMA/MA Kelas XI</p>
+                <div class="mt-auto flex flex-col items-center">
+                    <button onclick="turnNext()" class="animate-bounce bg-primary hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transition duration-300">
+                        Buka Modul <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Controls (Global for Book) -->
+            <div class="absolute -bottom-16 left-0 right-0 flex justify-between items-center px-4">
+                <button id="btn-prev" onclick="turnPrev()" class="bg-white text-primary border border-primary px-4 py-2 rounded-lg font-bold shadow-md hover:bg-blue-50 transition opacity-50 cursor-not-allowed">
+                    <i class="fas fa-chevron-left mr-2"></i> Sebelumnya
+                </button>
+                <span id="page-indicator" class="font-bold text-slate-600 bg-white/50 px-4 py-1 rounded-full backdrop-blur">1 / 8</span>
+                <button id="btn-next" onclick="turnNext()" class="bg-primary text-white px-4 py-2 rounded-lg font-bold shadow-md hover:bg-blue-600 transition">
+                    Selanjutnya <i class="fas fa-chevron-right ml-2"></i>
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODAL SIMULASI LE CHATELIER -->
+    <!-- ============================================== -->
+    <div id="simulasiModal" class="modal items-center justify-center p-4">
+        <div class="bg-white w-full max-w-5xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[95vh]">
+            <!-- Header -->
+            <div class="bg-primary p-4 text-white flex justify-between items-center">
+                <h2 class="text-2xl font-bold"><i class="fas fa-flask mr-2 text-secondary"></i> Simulasi Asas Le Chatelier</h2>
+                <button onclick="closeModal('simulasiModal')" class="text-white hover:text-red-300 text-2xl transition"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <!-- Body -->
+            <div class="p-6 overflow-y-auto flex-grow bg-slate-50">
+                <!-- Reaksi Info -->
+                <div class="text-center bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6">
+                    <p class="text-slate-500 font-semibold mb-2">Reaksi Pembuatan Amonia (Proses Haber-Bosch)</p>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-slate-800 tracking-wider">
+                        N<sub class="text-sm">2 (g)</sub>+ 3H<sub class="text-sm">2</sub>(g) <span class="text-primary px-2">⇌</span> 2NH<sub class="text-sm">3</sub>(g)</h3>
+                    <p class="text-sm text-red-500 mt-2 font-semibold bg-red-50 inline-block px-3 py-1 rounded-full"><i class="fas fa-fire mr-1"></i> Reaksi Eksoterm (ΔH < 0)</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Controls -->
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                        <h4 class="font-bold text-lg mb-4 text-primary border-b pb-2"><i class="fas fa-sliders-h mr-2"></i>Panel Kontrol</h4>
+                        
+                        <!-- Konsentrasi -->
+                        <div class="mb-5">
+                            <label class="font-semibold text-slate-700 block mb-2">1. Konsentrasi</label>
+                            <div class="flex gap-2">
+                                <button onclick="simulate('add_reactant')" class="flex-1 bg-blue-100 hover:bg-blue-200 text-blue-700 py-2 rounded text-sm font-semibold transition">+ Reaktan (N₂)</button>
+                                <button onclick="simulate('add_reactant')" class="flex-1 bg-blue-100 hover:bg-blue-200 text-blue-700 py-2 rounded text-sm font-semibold transition">+ Reaktan (H₂)</button>
+                                <button onclick="simulate('add_product')" class="flex-1 bg-yellow-100 hover:bg-yellow-200 text-yellow-700 py-2 rounded text-sm font-semibold transition">+ Produk (NH₃)</button>
+                            </div>
+                        </div>
+
+                        <!-- Suhu -->
+                        <div class="mb-5">
+                            <label class="font-semibold text-slate-700 block mb-2">2. Suhu</label>
+                            <div class="flex gap-2">
+                                <button onclick="simulate('temp_up')" class="flex-1 bg-red-100 hover:bg-red-200 text-red-700 py-2 rounded text-sm font-semibold transition"><i class="fas fa-arrow-up mr-1"></i> Naikkan</button>
+                                <button onclick="simulate('temp_down')" class="flex-1 bg-sky-100 hover:bg-sky-200 text-sky-700 py-2 rounded text-sm font-semibold transition"><i class="fas fa-arrow-down mr-1"></i> Turunkan</button>
+                            </div>
+                        </div>
+
+                        <!-- Volume -->
+                        <div class="mb-5">
+                            <label class="font-semibold text-slate-700 block mb-2">3. Volume</label>
+                            <div class="flex gap-2">
+                                <button onclick="simulate('vol_up')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded text-sm font-semibold transition"><i class="fas fa-expand mr-1"></i> Perbesar</button>
+                                <button onclick="simulate('vol_down')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded text-sm font-semibold transition"><i class="fas fa-compress mr-1"></i> Perkecil</button>
+                            </div>
+                        </div>
+
+                        <!-- Tekanan -->
+                        <div class="mb-5">
+                            <label class="font-semibold text-slate-700 block mb-2">4. Tekanan</label>
+                            <div class="flex gap-2">
+                                <button onclick="simulate('press_up')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded text-sm font-semibold transition"><i class="fas fa-compress-alt mr-1"></i> Perbesar</button>
+                                <button onclick="simulate('press_down')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded text-sm font-semibold transition"><i class="fas fa-expand-alt mr-1"></i> Perkecil</button>
+                            </div>
+                        </div>
+
+                        <button onclick="simulate('reset')" class="w-full bg-slate-800 hover:bg-slate-900 text-white py-2 rounded mt-2 font-bold transition"><i class="fas fa-sync-alt mr-2"></i>Reset Kesetimbangan</button>
+                    </div>
+
+                    <!-- Visual Output -->
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col items-center justify-center relative">
+                        <h4 class="font-bold text-lg mb-4 text-primary self-start border-b w-full pb-2"><i class="fas fa-eye mr-2"></i>Visualisasi</h4>
+                        
+                        <!-- Beakers -->
+                        <div class="flex items-end justify-center w-full gap-8 mt-4 mb-8">
+                            <div class="text-center">
+                                <div class="beaker mx-auto">
+                                    <div id="liq-reactant" class="liquid liquid-reactant"></div>
+                                </div>
+                                <p class="mt-2 font-bold text-blue-600 text-sm">Reaktan<br>(N₂ + H₂)</p>
+                            </div>
+
+                            <!-- Arrow Indicator -->
+                            <div class="text-3xl text-slate-300 pb-8 flex flex-col items-center justify-center w-16">
+                                <span id="arrow-left" class="absolute hidden text-red-500 pulse-arrow"><i class="fas fa-long-arrow-alt-left text-4xl"></i></span>
+                                <span class="text-slate-200 text-xl">⇌</span>
+                                <span id="arrow-right" class="absolute hidden text-green-500 pulse-arrow"><i class="fas fa-long-arrow-alt-right text-4xl"></i></span>
+                            </div>
+
+                            <div class="text-center">
+                                <div class="beaker mx-auto">
+                                    <div id="liq-product" class="liquid liquid-product"></div>
+                                </div>
+                                <p class="mt-2 font-bold text-yellow-600 text-sm">Produk<br>(NH₃)</p>
+                            </div>
+                        </div>
+
+                        <!-- Explanation Box -->
+                        <div class="w-full bg-indigo-50 border border-indigo-100 p-4 rounded-lg">
+                            <p class="text-sm font-bold text-indigo-800 mb-1">Penjelasan:</p>
+                            <p id="sim-explanation" class="text-sm text-indigo-700">Pilih salah satu aksi pada panel kontrol untuk melihat pergeseran arah kesetimbangan.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODAL QUIZ INTERAKTIF -->
+    <!-- ============================================== -->
+    <div id="quizModal" class="modal items-center justify-center p-4">
+        <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <!-- Header -->
+            <div class="bg-purple-600 p-4 text-white flex justify-between items-center">
+                <h2 class="text-xl sm:text-2xl font-bold"><i class="fas fa-gamepad mr-2 text-yellow-300"></i> Quiz Kesetimbangan Kimia</h2>
+                <button onclick="closeModal('quizModal')" class="text-white hover:text-purple-200 text-2xl transition"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <div class="p-6 overflow-y-auto flex-grow bg-slate-50" id="quiz-container">
+                <!-- Intro / Blooket Link Screen -->
+                <div id="quiz-intro" class="text-center py-8">
+                    <img src="https://api.dicebear.com/7.x/bottts/svg?seed=chemistry&backgroundColor=e0f2fe" alt="Robot" class="w-24 h-24 mx-auto mb-4 rounded-full bg-blue-100">
+                    <h3 class="text-2xl font-bold text-slate-800 mb-2">Siap Menguji Pengetahuanmu?</h3>
+                    <p class="text-slate-600 mb-8 max-w-md mx-auto">Quiz ini terdiri dari 15 soal yang mencakup konsep dasar, tetapan, dan pergeseran kesetimbangan.</p>
+                    
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                        <button onclick="startQuiz()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition">
+                            <i class="fas fa-play mr-2"></i> Mulai Quiz di Sini
+                        </button>
+                        <a href="https://play.blooket.com/play?hwId=69d5212cab75ab6e41e7d24e" target="_blank" class="bg-white border-2 border-purple-600 text-purple-600 hover:bg-purple-50 font-bold py-3 px-6 rounded-xl shadow-lg transition flex items-center justify-center">
+                            <i class="fas fa-external-link-alt mr-2"></i> Main di Blooket
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Active Quiz Screen (Hidden initially) -->
+                <div id="quiz-active" class="hidden">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-sm font-bold text-purple-600 bg-purple-100 px-3 py-1 rounded-full" id="q-counter">Soal 1 / 15</span>
+                        <span class="text-sm font-bold text-slate-500">Skor: <span id="q-score" class="text-emerald-500">0</span></span>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-4">
+                        <h4 id="q-text" class="text-lg font-semibold text-slate-800 mb-6">Pertanyaan...</h4>
+                        <div class="space-y-3" id="q-options">
+                            <!-- Options injected here via JS -->
+                        </div>
+                    </div>
+                    
+                    <div id="q-feedback" class="hidden p-4 rounded-lg mb-4 font-bold text-center"></div>
+                    
+                    <div class="text-right">
+                        <button id="btn-next-q" onclick="nextQuestion()" class="hidden bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-6 rounded-lg transition">Selanjutnya <i class="fas fa-arrow-right ml-2"></i></button>
+                    </div>
+                </div>
+
+                <!-- Result Screen (Hidden initially) -->
+                <div id="quiz-result" class="hidden text-center py-8">
+                    <div class="text-6xl mb-4" id="r-icon">🏆</div>
+                    <h3 class="text-3xl font-bold text-slate-800 mb-2">Kuis Selesai!</h3>
+                    <p class="text-lg text-slate-600 mb-6">Skor Akhir Anda:</p>
+                    <div class="text-5xl font-extrabold text-purple-600 mb-8"><span id="r-score">0</span> / 100</div>
+                    <p id="r-message" class="text-slate-600 font-semibold mb-8">Bagus sekali!</p>
+                    <button onclick="resetQuiz()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2 px-6 rounded-lg transition mr-2"><i class="fas fa-redo mr-2"></i>Ulangi Kuis</button>
+                    <button onclick="closeModal('quizModal')" class="bg-primary hover:bg-blue-600 text-white font-bold py-2 px-6 rounded-lg transition">Tutup Menu</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // ==========================================
+        // 1. FLIPBOOK NAVIGATION LOGIC
+        // ==========================================
+        let currentPage = 1;
+        const totalPages = 8;
+
+        function updateNav() {
+            document.getElementById('page-indicator').innerText = `${currentPage} / ${totalPages}`;
+            const btnPrev = document.getElementById('btn-prev');
+            const btnNext = document.getElementById('btn-next');
+            
+            if(currentPage === 1) {
+                btnPrev.classList.add('opacity-50', 'cursor-not-allowed');
+                btnPrev.disabled = true;
+            } else {
+                btnPrev.classList.remove('opacity-50', 'cursor-not-allowed');
+                btnPrev.disabled = false;
+            }
+
+            if(currentPage === totalPages) {
+                btnNext.classList.add('opacity-50', 'cursor-not-allowed');
+                btnNext.disabled = true;
+            } else {
+                btnNext.classList.remove('opacity-50', 'cursor-not-allowed');
+                btnNext.disabled = false;
+            }
+        }
+
+        function turnNext() {
+            if (currentPage >= totalPages) return;
+            const pageEl = document.getElementById(`page${currentPage}`);
+            pageEl.classList.add('flipped');
+            currentPage++;
+            updateNav();
+        }
+
+        function turnPrev() {
+            if (currentPage <= 1) return;
+            currentPage--;
+            const pageEl = document.getElementById(`page${currentPage}`);
+            pageEl.classList.remove('flipped');
+            updateNav();
+        }
+
+        // ==========================================
+        // 2. EXTERNAL LINKS (PDFs)
+        // ==========================================
+        function openMateri() {
+            window.open("https://drive.google.com/file/d/1FOIZZhoz_Om0gkgfmwWt1TPrdnlD-GAE/view?usp=sharing", "_blank");
+        }
+
+        function openLatihan() {
+            window.open("https://drive.google.com/file/d/1v0k4JPDY54Y5shYjJKzYtp1x_TvDltuM/view?usp=sharing", "_blank");
+        }
+
+        // ==========================================
+        // 3. MODAL MANAGEMENT
+        // ==========================================
+        function openModal(id) {
+            document.getElementById(id).classList.add('active');
+            if(id === 'simulasiModal') simulate('reset');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+            if(id === 'quizModal') resetQuizUI();
+        }
+
+        // ==========================================
+        // 4. SIMULATION LOGIC (LE CHATELIER)
+        // ==========================================
+        // N2 + 3H2 <-> 2NH3 + kalor
+        let simState = { reactant: 50, product: 50 }; 
+        const elReactant = document.getElementById('liq-reactant');
+        const elProduct = document.getElementById('liq-product');
+        const elExp = document.getElementById('sim-explanation');
+        const arrowLeft = document.getElementById('arrow-left');
+        const arrowRight = document.getElementById('arrow-right');
+
+        function updateVisual(shiftDir, explanation) {
+            // Apply visual liquid heights
+            elReactant.style.height = `${simState.reactant}%`;
+            elProduct.style.height = `${simState.product}%`;
+            
+            // Text explanation
+            elExp.innerText = explanation;
+
+            // Arrows
+            arrowLeft.classList.add('hidden');
+            arrowRight.classList.add('hidden');
+            
+            if(shiftDir === 'right') {
+                arrowRight.classList.remove('hidden');
+                elExp.innerHTML += `<br><span class='text-green-600 font-bold'>→ Bergeser ke Kanan (Produk bertambah)</span>`;
+            } else if(shiftDir === 'left') {
+                arrowLeft.classList.remove('hidden');
+                elExp.innerHTML += `<br><span class='text-red-600 font-bold'>← Bergeser ke Kiri (Reaktan bertambah)</span>`;
+            } else {
+                elExp.innerHTML += `<br><span class='text-slate-600 font-bold'>= Kesetimbangan Tercapai</span>`;
+            }
+        }
+
+        function simulate(action) {
+            let explanation = "";
+            let shift = "none";
+
+            switch(action) {
+                case 'add_reactant':
+                    if(simState.product < 90) { simState.reactant -= 10; simState.product += 10; }
+                    explanation = "Konsentrasi reaktan (N₂/H₂) ditambah. Menurut Le Chatelier, sistem akan mengurangi reaktan dengan mengubahnya menjadi produk.";
+                    shift = 'right';
+                    break;
+                case 'add_product':
+                    if(simState.reactant < 90) { simState.product -= 10; simState.reactant += 10; }
+                    explanation = "Konsentrasi produk (NH₃) ditambah. Sistem akan mengurangi produk dengan mengubahnya kembali menjadi reaktan.";
+                    shift = 'left';
+                    break;
+                case 'temp_up':
+                    if(simState.reactant < 90) { simState.product -= 15; simState.reactant += 15; }
+                    explanation = "Suhu dinaikkan. Sistem akan menyerap panas dengan bergeser ke arah reaksi endoterm. Karena ke kanan eksoterm, maka reaksi bergeser ke kiri.";
+                    shift = 'left';
+                    break;
+                case 'temp_down':
+                    if(simState.product < 90) { simState.reactant -= 15; simState.product += 15; }
+                    explanation = "Suhu diturunkan. Sistem akan menghasilkan panas dengan bergeser ke arah reaksi eksoterm (ke kanan).";
+                    shift = 'right';
+                    break;
+                case 'vol_up':
+                    // Volume up = pressure down -> shift to side with more gas moles. (Left: 4 moles, Right: 2 moles). Shifts left.
+                    if(simState.reactant < 90) { simState.product -= 10; simState.reactant += 10; }
+                    explanation = "Volume diperbesar (tekanan mengecil). Kesetimbangan bergeser ke arah jumlah mol gas yang lebih besar (Kiri: 1+3=4 mol, Kanan: 2 mol).";
+                    shift = 'left';
+                    break;
+                case 'vol_down':
+                    // Volume down = pressure up -> shift to side with less gas moles. Shifts right.
+                    if(simState.product < 90) { simState.reactant -= 10; simState.product += 10; }
+                    explanation = "Volume diperkecil (tekanan membesar). Kesetimbangan bergeser ke arah jumlah mol gas yang lebih kecil (Kanan: 2 mol).";
+                    shift = 'right';
+                    break;
+                case 'press_up':
+                    // Press up = Vol down -> shift right
+                    if(simState.product < 90) { simState.reactant -= 10; simState.product += 10; }
+                    explanation = "Tekanan diperbesar. Kesetimbangan bergeser ke arah yang memiliki jumlah partikel/mol gas lebih sedikit (Kanan: 2 mol).";
+                    shift = 'right';
+                    break;
+                case 'press_down':
+                    // Press down = Vol up -> shift left
+                    if(simState.reactant < 90) { simState.product -= 10; simState.reactant += 10; }
+                    explanation = "Tekanan diperkecil. Kesetimbangan bergeser ke arah yang memiliki jumlah partikel/mol gas lebih banyak (Kiri: 4 mol).";
+                    shift = 'left';
+                    break;
+                case 'reset':
+                    simState = { reactant: 50, product: 50 };
+                    explanation = "Sistem dalam keadaan setimbang awal. Laju reaksi ke kanan sama dengan laju ke kiri.";
+                    shift = 'none';
+                    break;
+            }
+
+            // Boundary checks
+            if(simState.reactant < 10) simState.reactant = 10;
+            if(simState.product < 10) simState.product = 10;
+            if(simState.reactant > 90) simState.reactant = 90;
+            if(simState.product > 90) simState.product = 90;
+
+            updateVisual(shift, explanation);
+        }
+
+        // ==========================================
+        // 5. QUIZ LOGIC (15 Questions)
+        // ==========================================
+        const quizData = [
+            // Pertemuan 1
+            { q: "1. Reaksi kesetimbangan dinamis artinya...", opts: ["Reaksi berhenti total", "Laju reaksi ke kanan = laju reaksi ke kiri", "Warna zat memudar", "Reaksi hanya satu arah"], ans: 1 },
+            { q: "2. Berikut yang BUKAN ciri-ciri kesetimbangan kimia adalah...", opts: ["Sistem tertutup", "Suhu tetap", "Reaksi berlangsung terus menerus", "Reaksi berhenti secara makroskopis maupun mikroskopis"], ans: 3 },
+            { q: "3. Syarat utama terjadinya kesetimbangan adalah reaksi harus berlangsung dalam sistem...", opts: ["Terbuka", "Terisolasi parsial", "Tertutup", "Bebas"], ans: 2 },
+            { q: "4. Pada keadaan setimbang, konsentrasi zat reaktan dan produk...", opts: ["Selalu sama", "Menjadi nol", "Tetap / Tidak berubah", "Terus bertambah"], ans: 2 },
+            { q: "5. Reaksi ireversibel (satu arah) ditandai dengan...", opts: ["Produk tidak dapat kembali menjadi reaktan", "Terdapat tanda panah bolak-balik", "Terjadi dalam sistem tertutup saja", "Reaksi tidak pernah selesai"], ans: 0 },
+            // Pertemuan 2
+            { q: "6. Rumus Kc untuk reaksi N₂(g) + 3H₂(g) ⇌ 2NH₃(g) adalah...", opts: ["Kc = [N₂][H₂]³ / [NH₃]²", "Kc = [NH₃]² / ([N₂][H₂]³)", "Kc = [NH₃] / [N₂][H₂]", "Kc = [NH₃]² / [N₂][H₂]"], ans: 1 },
+            { q: "7. Tetapan kesetimbangan tekanan parsial (Kp) HANYA memperhitungkan zat yang berwujud...", opts: ["Solid (s)", "Liquid (l)", "Gas (g)", "Aqueous (aq)"], ans: 2 },
+            { q: "8. Jika nilai K > 1 (sangat besar), ini menunjukkan bahwa pada kesetimbangan...", opts: ["Jumlah produk lebih banyak dari reaktan", "Jumlah reaktan lebih banyak dari produk", "Hanya ada reaktan", "Reaksi bergeser ke kiri"], ans: 0 },
+            { q: "9. Wujud zat apa saja yang dimasukkan dalam perhitungan Kc?", opts: ["Gas (g) dan Solid (s)", "Gas (g) dan Aqueous (aq)", "Solid (s) dan Liquid (l)", "Hanya Aqueous (aq)"], ans: 1 },
+            { q: "10. Hubungan antara Kp dan Kc dinyatakan dalam rumus...", opts: ["Kp = Kc (RT) / Δn", "Kp = Kc / (RT)^Δn", "Kp = Kc (RT)^Δn", "Kc = Kp (RT)^Δn"], ans: 2 },
+            // Pertemuan 3
+            { q: "11. Berdasarkan Asas Le Chatelier, jika suhu dinaikkan pada reaksi eksoterm, kesetimbangan akan bergeser ke arah...", opts: ["Produk (Kanan)", "Reaktan (Kiri)", "Tidak bergeser", "Menghasilkan lebih banyak panas"], ans: 1 },
+            { q: "12. Jika volume ruang diperbesar, kesetimbangan akan bergeser ke...", opts: ["Sisi dengan jumlah mol gas lebih kecil", "Sisi dengan jumlah mol gas lebih besar", "Sisi produk saja", "Sisi reaktan saja"], ans: 1 },
+            { q: "13. Penambahan katalis pada sistem kesetimbangan berfungsi untuk...", opts: ["Menggeser kesetimbangan ke kanan", "Menambah jumlah produk", "Mempercepat tercapainya keadaan setimbang", "Mengubah nilai tetapan kesetimbangan (Kc)"], ans: 2 },
+            { q: "14. Jika konsentrasi gas N₂ ditambah pada reaksi pembentukan amonia, maka reaksi akan...", opts: ["Bergeser ke kiri", "Bergeser ke kanan (produk bertambah)", "Berhenti beraksi", "Menurunkan jumlah NH₃"], ans: 1 },
+            { q: "15. Jika tekanan sistem diperbesar pada reaksi N₂(g) + 3H₂(g) ⇌ 2NH₃(g), apa yang terjadi?", opts: ["Reaksi bergeser ke kiri", "Volume sistem bertambah", "Reaksi bergeser ke kanan (NH₃ bertambah)", "Tidak ada perubahan"], ans: 2 }
+        ];
+
+        let currentQIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        function startQuiz() {
+            document.getElementById('quiz-intro').classList.add('hidden');
+            document.getElementById('quiz-active').classList.remove('hidden');
+            currentQIndex = 0;
+            score = 0;
+            updateScoreUI();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            answered = false;
+            const q = quizData[currentQIndex];
+            document.getElementById('q-counter').innerText = `Soal ${currentQIndex + 1} / 15`;
+            document.getElementById('q-text').innerText = q.q;
+            
+            const optionsDiv = document.getElementById('q-options');
+            optionsDiv.innerHTML = '';
+            
+            q.opts.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left p-4 rounded-lg border border-slate-200 hover:bg-purple-50 transition font-medium text-slate-700 option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsDiv.appendChild(btn);
+            });
+
+            document.getElementById('q-feedback').classList.add('hidden');
+            document.getElementById('btn-next-q').classList.add('hidden');
+        }
+
+        function checkAnswer(selectedIndex, btnElement) {
+            if(answered) return;
+            answered = true;
+            
+            const q = quizData[currentQIndex];
+            const isCorrect = (selectedIndex === q.ans);
+            const feedbackEl = document.getElementById('q-feedback');
+            
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach((b, i) => {
+                b.classList.remove('hover:bg-purple-50');
+                if(i === q.ans) {
+                    b.classList.add('bg-green-100', 'border-green-400', 'text-green-800');
+                } else if(i === selectedIndex && !isCorrect) {
+                    b.classList.add('bg-red-100', 'border-red-400', 'text-red-800');
+                } else {
+                    b.classList.add('opacity-50');
+                }
+            });
+
+            feedbackEl.classList.remove('hidden');
+            if(isCorrect) {
+                score++;
+                updateScoreUI();
+                feedbackEl.innerHTML = "<i class='fas fa-check-circle text-xl'></i> Benar!";
+                feedbackEl.className = "p-4 rounded-lg mb-4 font-bold text-center bg-green-100 text-green-700";
+            } else {
+                feedbackEl.innerHTML = "<i class='fas fa-times-circle text-xl'></i> Salah. Jawaban yang benar ditandai warna hijau.";
+                feedbackEl.className = "p-4 rounded-lg mb-4 font-bold text-center bg-red-100 text-red-700";
+            }
+
+            document.getElementById('btn-next-q').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQIndex++;
+            if(currentQIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function updateScoreUI() {
+            const displayScore = Math.round((score / 15) * 100);
+            document.getElementById('q-score').innerText = displayScore;
+        }
+
+        function showResult() {
+            document.getElementById('quiz-active').classList.add('hidden');
+            document.getElementById('quiz-result').classList.remove('hidden');
+            
+            const finalScore = Math.round((score / 15) * 100);
+            document.getElementById('r-score').innerText = finalScore;
+            
+            const msgEl = document.getElementById('r-message');
+            const iconEl = document.getElementById('r-icon');
+            
+            if(finalScore >= 80) {
+                msgEl.innerText = "Luar biasa! Pemahamanmu sangat baik.";
+                iconEl.innerText = "🏆";
+            } else if(finalScore >= 60) {
+                msgEl.innerText = "Bagus! Terus pelajari materi untuk hasil maksimal.";
+                iconEl.innerText = "⭐";
+            } else {
+                msgEl.innerText = "Jangan menyerah! Coba baca kembali materi dan ulangi simulasi.";
+                iconEl.innerText = "📚";
+            }
+        }
+
+        function resetQuizUI() {
+            document.getElementById('quiz-intro').classList.remove('hidden');
+            document.getElementById('quiz-active').classList.add('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+        }
+
+        function resetQuiz() {
+            resetQuizUI();
+            startQuiz();
+        }
+
+        // ==========================================
+        // 6. BACKGROUND MUSIC & EFFECTS
+        // ==========================================
+        let isMusicPlaying = false;
+        function toggleMusic() {
+            const audio = document.getElementById('bg-music');
+            const icon = document.getElementById('music-icon');
+            
+            if(isMusicPlaying) {
+                audio.pause();
+                icon.classList.replace('fa-volume-up', 'fa-volume-mute');
+                isMusicPlaying = false;
+            } else {
+                // Handle autoplay browser restrictions
+                const playPromise = audio.play();
+                if (playPromise !== undefined) {
+                    playPromise.then(_ => {
+                        icon.classList.replace('fa-volume-mute', 'fa-volume-up');
+                        isMusicPlaying = true;
+                    }).catch(error => {
+                        console.log("Autoplay prevented by browser.");
+                    });
+                }
+            }
+        }
+
+        // Generate Particles for Background
+        function createParticles() {
+            const container = document.getElementById('particles');
+            const particleCount = 15;
+            for(let i=0; i<particleCount; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                
+                // Randomize properties
+                const size = Math.random() * 40 + 20;
+                p.style.width = `${size}px`;
+                p.style.height = `${size}px`;
+                p.style.left = `${Math.random() * 100}%`;
+                p.style.animationDuration = `${Math.random() * 10 + 10}s`;
+                p.style.animationDelay = `${Math.random() * 5}s`;
+                
+                container.appendChild(p);
+            }
+        }
+
+        // Initialize on load
+        window.onload = () => {
+            updateNav();
+            createParticles();
+        }
+    </script>
+</body>
+</html>
